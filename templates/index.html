@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevVault – Developer Project Management</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-custom sticky-top">
+        <div class="container-fluid px-4">
+            <a class="navbar-brand" href="/">
+                <i class="bi bi-box-seam-fill text-primary"></i>
+                <span>DevVault</span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarContent">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/"><i class="bi bi-speedometer2 me-1"></i> Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/projects"><i class="bi bi-kanban me-1"></i> Projects</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/members"><i class="bi bi-people me-1"></i> Team Members</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/tasks"><i class="bi bi-check2-square me-1"></i> Tasks</a>
+                    </li>
+                </ul>
+                <div class="d-flex align-items-center gap-2">
+                    <a href="/projects" class="btn btn-sm btn-outline-primary"><i class="bi bi-folder-plus me-1"></i> New Project</a>
+                    <a href="/tasks" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i> New Task</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <main class="container-fluid px-4 py-4">
+        <!-- Header -->
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 pb-2 border-bottom">
+            <div>
+                <h2 class="h3 fw-bold mb-1">System Dashboard</h2>
+                <p class="text-muted mb-0">Real-time overview of projects, team allocation, and task progress.</p>
+            </div>
+            <div class="mt-3 mt-md-0">
+                <button id="refreshBtn" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-arrow-clockwise me-1"></i> Refresh Data
+                </button>
+            </div>
+        </div>
+
+        <!-- Metric Stat Cards -->
+        <div class="row g-3 mb-4">
+            <!-- Total Projects -->
+            <div class="col-sm-6 col-lg-3">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="stat-label">Total Projects</div>
+                            <div class="stat-value text-primary" id="statTotalProjects">-</div>
+                            <div class="small text-muted mt-1">
+                                <span id="statActiveProjects">0</span> active &bull; <span id="statCompletedProjects">0</span> done
+                            </div>
+                        </div>
+                        <div class="stat-icon bg-primary bg-opacity-10 text-primary">
+                            <i class="bi bi-kanban"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Total Members -->
+            <div class="col-sm-6 col-lg-3">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="stat-label">Team Members</div>
+                            <div class="stat-value text-info" id="statTotalMembers">-</div>
+                            <div class="small text-muted mt-1">Active contributors</div>
+                        </div>
+                        <div class="stat-icon bg-info bg-opacity-10 text-info">
+                            <i class="bi bi-people"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Total Tasks -->
+            <div class="col-sm-6 col-lg-3">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="stat-label">Total Tasks</div>
+                            <div class="stat-value text-dark" id="statTotalTasks">-</div>
+                            <div class="small text-muted mt-1">Across all projects</div>
+                        </div>
+                        <div class="stat-icon bg-secondary bg-opacity-10 text-secondary">
+                            <i class="bi bi-check2-square"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pending Tasks -->
+            <div class="col-sm-6 col-lg-3">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="stat-label">Pending / In Progress</div>
+                            <div class="stat-value text-warning" id="statPendingTasks">-</div>
+                            <div class="small text-muted mt-1">
+                                <span id="statCompletedTasks">0</span> completed
+                            </div>
+                        </div>
+                        <div class="stat-icon bg-warning bg-opacity-10 text-warning">
+                            <i class="bi bi-clock-history"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Project Task Statistics Table (MongoDB Aggregation Pipeline) -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card border-0 shadow-sm rounded-3">
+                    <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="fw-bold mb-0">Project Task Progress Breakdown</h5>
+                            <small class="text-muted">Calculated in real-time via MongoDB Aggregation Pipeline</small>
+                        </div>
+                        <a href="/projects" class="btn btn-sm btn-outline-primary">Manage Projects &rarr;</a>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table custom-table table-hover align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Project Name</th>
+                                        <th>Status</th>
+                                        <th class="text-center">Total Tasks</th>
+                                        <th class="text-center">Completed</th>
+                                        <th class="text-center">Pending</th>
+                                        <th style="min-width: 180px;">Completion Rate</th>
+                                        <th class="text-end">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="projectStatsTableBody">
+                                    <tr>
+                                        <td colspan="7" class="text-center py-4 text-muted">
+                                            <div class="spinner-border spinner-border-sm text-primary me-2"></div>
+                                            Loading project statistics...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="text-center">
+        <div class="container">
+            <p class="mb-0">DevVault &bull; Developer Project Management API &bull; Built with Flask &amp; MongoDB</p>
+        </div>
+    </footer>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Dashboard JS -->
+    <script src="/static/js/dashboard.js"></script>
+</body>
+</html>
