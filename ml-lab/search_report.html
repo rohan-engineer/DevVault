@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SearchLab · Command retrieval | Rohan M</title>
+<style>
+* { box-sizing:border-box }
+:root { --ink:#162e34; --muted:#50646a; --line:#cbd5d1; --teal:#006c60; --red:#a23f21; --paper:#f8f8f3 }
+body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.5 system-ui,sans-serif; font-variant-numeric:tabular-nums }
+main { width:min(1136px,92%); margin:auto; padding:24px 0 48px }
+header,.row,.controls label,.item { display:flex; align-items:center; justify-content:space-between; gap:12px }
+header { border-bottom:1px solid var(--line); padding-bottom:18px }
+.brand { font-size:20px; font-weight:800; letter-spacing:-.7px }
+.brand::before { content:""; display:inline-block; width:18px; height:18px; margin-right:10px; border-radius:50%; background:linear-gradient(135deg,var(--teal) 46%,transparent 46% 54%,#e98643 54%) }
+a,button,select { color:var(--ink); font:inherit; cursor:pointer }
+a { text-underline-offset:4px }
+button,select { border:1px solid var(--line); border-radius:6px; background:white; padding:7px 12px }
+button:hover,select:hover { border-color:var(--teal) }
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible { outline:3px solid #de772e; outline-offset:2px }
+h1,h2,h3,p { margin:0 }
+h1 { font:normal clamp(38px,5.8vw,72px)/1.05 Georgia,serif; letter-spacing:-.045em; margin:30px 0 12px }
+h1 em { color:var(--teal) }
+h2 { font-size:21px; letter-spacing:-.55px }
+h3 { font-size:15px; font-weight:650 }
+p,small,header a,header span { color:var(--muted) }
+small,header a,header span,select,button { font-size:14px }
+.summary { display:grid; grid-template-columns:repeat(3,1fr); gap:30px; margin:28px 0; padding:22px 0; border-block:1px solid var(--line) }
+.metric { display:grid; gap:7px }
+.number { font:normal 42px/1.1 Georgia,serif; letter-spacing:-1px; color:var(--teal) }
+.number span { color:var(--muted); font:18px system-ui,sans-serif; letter-spacing:0 }
+.track { height:7px; border-radius:3px; overflow:hidden; background:#dee6e2 }
+.track i { display:block; height:100%; background:var(--teal) }
+.negative .number { color:var(--red) }
+.negative .track i { background:#c35932 }
+.controls { background:#e9f0eb; border-radius:12px; padding:18px 24px; display:grid; grid-template-columns:1fr 1fr auto; gap:34px; align-items:center }
+.controls label { font-weight:640 }
+output { font:600 16px monospace; color:var(--teal) }
+input { width:100%; display:block; margin:10px 0; accent-color:var(--teal); cursor:pointer }
+.policy { font-size:14px; margin:11px 0 28px }
+.filters { display:flex; align-items:center; gap:8px; flex-wrap:wrap }
+.explorer { display:grid; grid-template-columns:1fr 1.12fr; gap:24px; margin-top:14px }
+.list { height:380px; overflow:auto; border-block:1px solid var(--line); padding:4px 0 }
+.item { text-align:left; width:100%; border:none; border-radius:0; padding:11px 12px; background:transparent; font-size:15px }
+.item:hover { background:#edf1eb }
+.item[aria-pressed=true] { background:#dbece5; box-shadow:inset 4px 0 var(--teal) }
+.item:focus-visible { outline-offset:-3px }
+.item span:first-child { overflow-wrap:anywhere }
+.status { color:var(--muted); font-size:13px; white-space:nowrap; font-weight:600 }
+.good { color:var(--teal) }
+.bad { color:var(--red) }
+article { padding:24px; background:white; border-radius:10px; border:1px solid var(--line); align-self:start; min-width:0 }
+article h3 { font:normal 34px/1.2 Georgia,serif; margin:6px 0; overflow-wrap:anywhere }
+.candidate { margin-top:16px }
+.candidate b { font-size:15px }
+.candidate .track { margin-top:6px }
+.decision { margin-top:22px; padding-top:16px; border-top:1px solid var(--line); font-size:15px }
+footer { margin-top:26px; font-size:14px; color:var(--muted) }
+@media(max-width:760px) {
+  .controls,.explorer { grid-template-columns:1fr; gap:15px }
+  .controls,article { padding:16px }
+  .summary { gap:14px; grid-template-columns:1fr; margin:20px 0 }
+  .metric { grid-template-columns:1fr auto; align-items:center }
+  .metric .track { grid-column:1 / -1 }
+  .number { font-size:28px }
+  .number span { font-size:15px }
+  .list { height:190px }
+  .heading { flex-wrap:wrap }
+  header span { display:block }
+}
+</style>
+</head>
+<body>
+<main>
+  <header><div><strong class="brand">SearchLab</strong> <span>by Rohan M</span></div>
+    <a href="https://github.com/rohan-engineer/DevVault/tree/main/ml-lab">Source on GitHub ↗</a>
+  </header>
+  <h1>When should search <em>ask for help?</em></h1>
+  <p>Try different thresholds for command search. See which typos resolve correctly and which uncertain requests slip through.</p>
+  <section class="summary" id="metrics" aria-label="Results across the full benchmark" aria-live="polite"></section>
+  <section class="controls" aria-label="Decision thresholds">
+    <div>
+      <label for="minimum">Minimum match score <output id="minimumValue" for="minimum"></output></label>
+      <input type="range" id="minimum" min="0" max="1" step="0.01" value="0.55">
+      <small>How closely the best command matches the query.</small>
+    </div>
+    <div>
+      <label for="margin">Minimum lead <output id="marginValue" for="margin"></output></label>
+      <input type="range" id="margin" min="0" max="1" step="0.01" value="0.12">
+      <small>How far the best match leads the runner-up.</small>
+    </div>
+    <button id="reset">Reset thresholds</button>
+  </section>
+  <p class="policy">Both thresholds must be met. Ties always go to review. Scores use cosine similarity over three-character sequences.</p>
+  <section aria-label="Query explorer">
+    <div class="row heading">
+      <h2>Inspect queries <small id="count"></small></h2>
+      <div class="filters">
+        <select id="group" aria-label="Query group"><option value="">All groups</option></select>
+        <select id="outcome" aria-label="Decision"><option value="">All decisions</option><option>Accepted</option><option>Review</option><option>Errors</option></select>
+      </div>
+    </div>
+    <div class="explorer">
+      <div class="list" id="list"></div>
+      <article id="detail" aria-live="polite"></article>
+    </div>
+  </section>
+  <footer>These synthetic examples test a fixed command catalog. Metrics cover the entire set. Filters only change the query list. Scores are rounded for display.</footer>
+</main>
+<script>
+const rows = __SEARCH_ROWS__;
+const byId = id => document.getElementById(id);
+const minimum = byId('minimum');
+const margin = byId('margin');
+const group = byId('group');
+const outcome = byId('outcome');
+const list = byId('list');
+const detail = byId('detail');
+let selected = rows.find(row => row.group === 'Ambiguous') || rows[0];
+
+function element(tag, text, css = '') {
+  const node = document.createElement(tag);
+  node.className = css;
+  node.textContent = text;
+  return node;
+}
+
+function bar(value) {
+  const track = element('div', '', 'track');
+  const fill = element('i', '');
+  fill.style.width = (100 * value) + '%';
+  track.append(fill);
+  return track;
+}
+
+function metric(title, subset, predicate, negative = false) {
+  const total = subset.length;
+  const count = subset.filter(predicate).length;
+  const box = element('div', '', negative ? 'metric negative' : 'metric');
+  const number = element('div', String(count), 'number');
+  number.append(element('span', ' / ' + total));
+  box.append(element('h3', title), number, bar(total ? count / total : 0));
+  return box;
+}
+
+function decide(row) {
+  const lead = row.score - row.runner_up;
+  const accept = lead > 0 && lead >= margin.valueAsNumber && row.score >= minimum.valueAsNumber;
+  const correct = (accept ? row.first : null) === row.target;
+  let label = correct ? 'Correct' : 'Wrong match';
+  if (!accept) label = correct ? 'Review' : 'Missed';
+  else if (row.target === null) label = 'False accept';
+  return { row, lead, accept, correct, label };
+}
+
+function show(result) {
+  const { row, lead, accept, correct, label } = result;
+  selected = row;
+  for (const button of list.children) button.setAttribute('aria-pressed', String(button.result === result));
+  detail.replaceChildren(element('small', row.group), element('h3', row.query || '(empty input)'),
+    element('p', 'Expected · ' + (row.target ?? 'Ask for clarification')));
+  for (const [name, score] of [[row.first, row.score], [row.second, row.runner_up]]) {
+    const line = element('div', '', 'row candidate');
+    line.append(element('b', name), element('span', score.toFixed(3)));
+    detail.append(line, bar(score));
+  }
+  const decision = element('div', '', 'decision');
+  decision.append(element('strong', label + ' · ' + (accept ? row.first : 'Ask for clarification'), correct ? 'good' : 'bad'));
+  const reasons = [];
+  if (lead <= 0) reasons.push('Tied scores');
+  else if (lead < margin.valueAsNumber) reasons.push('Lead below minimum');
+  if (row.score < minimum.valueAsNumber) reasons.push('Match score below minimum');
+  decision.append(element('p', (reasons.join(' · ') || 'Both thresholds met') + ' · Lead ' + lead.toFixed(3)));
+  detail.append(decision);
+}
+
+function update() {
+  byId('minimumValue').textContent = minimum.valueAsNumber.toFixed(2);
+  byId('marginValue').textContent = margin.valueAsNumber.toFixed(2);
+  const results = rows.map(decide);
+  const answerable = results.filter(r => r.row.target !== null);
+  const ambiguous = results.filter(r => r.row.group === 'Ambiguous');
+  const unsupported = results.filter(r => r.row.group === 'Unsupported');
+  byId('metrics').replaceChildren(
+    metric('Answerable queries resolved', answerable, r => r.correct),
+    metric('Ambiguous queries accepted', ambiguous, r => r.accept, true),
+    metric('Unsupported queries accepted', unsupported, r => r.accept, true));
+  const visible = results.filter(r => {
+    if (group.value && r.row.group !== group.value) return false;
+    if (outcome.value === 'Errors') return !r.correct;
+    if (outcome.value === 'Review') return !r.accept;
+    return outcome.value !== 'Accepted' || r.accept;
+  });
+  byId('count').textContent = visible.length + ' of ' + rows.length;
+  list.replaceChildren();
+  for (const result of visible) {
+    const button = element('button', '', 'item');
+    button.result = result;
+    button.append(element('span', result.row.query || '(empty input)'),
+      element('span', result.label, result.correct ? 'status good' : 'status bad'));
+    button.onclick = () => show(result);
+    list.append(button);
+  }
+  if (!visible.length) {
+    detail.textContent = 'No queries match these filters. Try another group or decision.';
+    return;
+  }
+  show(visible.find(r => r.row === selected) || visible[0]);
+}
+
+for (const name of new Set(rows.map(row => row.group))) group.add(new Option(name, name));
+for (const control of [minimum, margin, group, outcome]) control.oninput = update;
+byId('reset').onclick = () => {
+  minimum.value = minimum.defaultValue;
+  margin.value = margin.defaultValue;
+  update();
+};
+update();
+</script>
+</body>
+</html>

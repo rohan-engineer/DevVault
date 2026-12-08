@@ -37,6 +37,29 @@ The query `pasword` shares character triples with `password`, including `pas` an
 
 The clean queries use the last word of each command. Some typos target the first word instead, so these are two distinct sets of examples. The small catalog leaves ambiguity between similar commands untested.
 
+### When should search ask for clarification?
+
+A user enters `schedule backup`. The catalog supports `schedule report` and `restore backup`. The first scores 0.600 and the second 0.422, so even a policy requiring a clear winner suggests the wrong action.
+
+The [stress test](search_stress.py) evaluates 12 commands in six pairs that share a noun. Each command has three queries with the same target, one clean, one with the middle character of the verb deleted and one with two adjacent characters swapped. Six noun-only requests and six unsupported verb–noun combinations should go to review.
+
+| Policy | Correct out of 36 answerable | Wrong command | Sent to review out of 36 | False suggestions out of 12 needing review |
+| --- | ---: | ---: | ---: | ---: |
+| Whole words | 24 | 12 | 0 | 12 |
+| Character trigrams | 36 | 0 | 0 | 12 |
+| Trigrams with thresholds | 26 | 0 | 10 | 2 |
+
+The last policy requires a cosine score of at least **0.55** and a lead of at least **0.12** over the second match. It sends ties to review. The two baselines use the original ranker's reverse alphabetical tie-break. The thresholds kept all 12 clean matches, 8 of 12 deletions and 6 of 12 transpositions. The two false suggestions came from `report` and `schedule backup`.
+
+**Try the offline report.** From `ml-lab/` with Python 3.10+, run the following commands and open `results.html` in a browser. Choose a fresh filename on subsequent runs. Select **Unsupported** and **Errors**, then raise the minimum score to 0.61 to see what happens to `schedule backup` and the totals.
+
+```sh
+python -m unittest -v test_search_stress
+python search_stress.py --report results.html
+```
+
+The report lets you inspect all 48 cases and adjust the two thresholds without sending any queries to a server. The examples are synthetic and the thresholds are illustrative. Estimating performance for real users would require independent query logs with labeled intent.
+
 ## Reproduce
 
 Run these commands from `ml-lab/`. QueueLab and SearchLab use only the Python 3.10+ standard library.
