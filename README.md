@@ -10,7 +10,7 @@
 
 ### Highlights at a Glance
 - **REST API & MongoDB Design:** Full CRUD for Projects, Members, and Tasks with aggregation pipelines, indexing, Postman collection, and **21/21 passing `pytest` tests**.
-- **Issue Router & ML Lab (`ml-lab/`):** Five deterministic reliability experiments measuring 1-pixel vision shift recovery (`40.89% → 91.33%`), typo-tolerant search gating (`12 → 2` false hits), scheduling starvation aging (`1,637 → 187`), seasonal spike baselines (`5/20 → 18/20`), and discounted Thompson sampling (`-30%` regret).
+- **Issue Router & ML Lab (`ml-lab/`):** Five deterministic reliability experiments measuring 1-pixel vision shift recovery (`40.89% → 91.33%`), typo-tolerant search gating (`12 → 2` false hits), scheduling starvation aging (`1,637 → 187`), seasonal spike baselines (`5/20 → 18/20`), and discounted Thompson sampling (`-30%` regret).\n- **[ReviewBudget](ml-lab/reviewbudget/):** Browser based synthetic triage simulator comparing risk ranking, uncertainty ranking and an illustrative group balancing adjustment. Shows precision, recall and group selection shares, with CSV export.
 
 
 **DevVault** is a full-featured, developer-centric project management REST API and modern interactive dashboard built with **Python**, **Flask**, and **MongoDB**. It showcases clean backend architecture, relational data modeling inside a document store, indexing for fast lookups, aggregation pipelines for real-time metrics, input validation, and an accessible frontend.
