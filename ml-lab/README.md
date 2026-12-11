@@ -1,5 +1,8 @@
 # ML Lab · What breaks when conditions change?
 
+![ML Lab Four Failure-Mode Experiments](ml_lab_overview.png)
+
+
 Five independent Python experiments. Each compares a baseline against a change in assumptions.
 
 ## [InkShift](inkshift.py) · One pixel changes everything
