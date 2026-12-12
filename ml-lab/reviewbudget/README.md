@@ -5,6 +5,8 @@ An interactive decision lab for comparing limited-capacity review strategies. It
 
 **Every case is generated in the browser.** There are no real people, external data, APIs or network requests. The labels and group membership are synthetic. The project demonstrates allocation tradeoffs and does not evaluate real-world fairness.
 
+[Open the interactive demo](https://reviewbudget-rohan.gauzyshell1.chatgpt.site)
+
 ## Run it
 Open `index.html` in any modern browser. No installation or server required.
 
@@ -27,8 +29,12 @@ The balanced strategy adds a small group-specific adjustment to the ranking scor
 ## Implementation
 Single-page HTML, CSS, Canvas and vanilla JavaScript. A seeded pseudorandom generator produces reproducible scenarios. The exported CSV includes scores, labels and selections.
 
-## Current limits and next experiments
-Synthetic distributions cannot establish performance on a real workflow. Next steps include testing score calibration, asymmetric review costs, subgroup precision and recall, deterministic seed-based regression fixtures, and comparisons with random selection. Any real dataset would need documented permission and careful privacy review before use.
+## Reproduce the comparison
 
-## Portfolio note
-This is an independently authored prototype. Report its synthetic evaluation as a simulation. Do not describe it as deployed, validated on users, or proven fair.
+At seed 17, 154 of 900 synthetic cases have a hidden score above 0.58. For 160 slots, risk ranking finds 89, uncertainty ranking finds 31, and group-adjusted risk finds 87. The last rule adds 0.04 for A, subtracts 0.01 for B and subtracts 0.03 for C. Ties preserve case order. Uncertainty scales simulated score noise. No model is fitted.
+
+The CSV retains full score precision so rankings can be reconstructed. With Playwright and Chrome installed, run `node browser-check.cjs` to verify all three strategies, two extreme settings and the default, CSV contents, scenario wraparound and page widths. An optional URL tests a hosted copy.
+
+## Limitations
+
+These comparisons describe a simulated queue. Selection rates alone cannot establish fairness. Future work could compare subgroup error rates and the costs of missed cases. Built with AI assistance.

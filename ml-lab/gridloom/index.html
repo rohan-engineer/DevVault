@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gridloom · Forecast lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4ee;color:#142c2a;font:16px Arial,sans-serif}
+main{max-width:1280px;margin:auto;padding:24px 5%}header,section,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header{border-bottom:1px solid #c8d0c9;padding-bottom:18px}strong{font-size:25px;letter-spacing:-1px}strong span{color:#007765}
+small,label,output{font: bold 12px monospace;letter-spacing:.04em}h1{font-size:clamp(36px,5vw,64px);letter-spacing:-.055em;margin:29px 0 8px;line-height:1.05}
+p{line-height:1.5;color:#48605d;margin:8px 0 20px}button,select{font:inherit;color:inherit;padding:10px 15px;border:1px solid #acbcb5;border-radius:9px;background:transparent;cursor:pointer}
+button:hover,select:hover{background:#dbeae3}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #be5500}
+section{padding:18px 0}label{display:grid;gap:8px;flex:1;min-width:170px}input{accent-color:#006c5a;width:100%}
+article{background:#102f30;color:#fff;padding:24px;border-radius:20px}article button{background:#ccf594;color:#142c2a;border:none;font-weight:bold}
+canvas{width:100%;height:300px;display:block;margin:12px 0}nav{justify-content:flex-start;font-size:14px;gap:22px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;padding:21px 0}
+.grid div{border-top:2px solid #b8c9c1;padding-top:12px}.grid b{display:block;font-size:36px;letter-spacing:-.04em;margin:5px 0}
+#detail{color:#dbece6;font:14px monospace;line-height:1.6}summary{cursor:pointer;font-weight:bold}
+@media(max-width:650px){article{padding:14px}.grid{grid-template-columns:1fr;gap:12px}.grid b{font-size:28px}canvas{height:250px}nav{gap:10px}main{padding:16px}header small{font-size:10px}}
+</style>
+<main>
+<header><strong><span>▥</span> Gridloom</strong><small>FORECAST LAB　 /　 SYNTHETIC DATA</small></header>
+<h1>When demand breaks the forecast</h1>
+<p>Simulate a three-day electricity demand shock. See how often actual demand falls inside each prediction band.</p>
+<section>
+<label>Scenario<select id="scenario"><option value="32">Heatwave</option><option value="0">Normal demand</option><option value="-25">Factory shutdown</option><option value="custom" disabled>Custom shock</option></select></label>
+<label>Demand change <output id="amount"></output><input id="shift" type="range" min="-35" max="50" value="32"></label>
+<label>Target coverage <output id="goal"></output><input id="target" type="range" min="80" max="97" value="90"></label>
+<button id="export">Download CSV ↓</button>
+</section>
+<article>
+<div class="row"><small>HOURLY LOAD　 /　 MW</small><button id="play">▶ Replay 72 hours</button></div>
+<canvas id="chart" role="img" aria-label="Demand and two forecast bands over 72 hours. Use the hour slider to inspect exact values."></canvas>
+<nav><span style="color:#f9faf5">━ Actual demand</span><span style="color:#ffc080">┄ Fixed limits</span><span style="color:#7de7ca">▰ Rolling band</span><span style="color:#ffaaa1">● Rolling miss</span></nav>
+<label style="margin-top:16px">Inspect hour<input type="range" min="1" max="72" value="72" id="hour"></label>
+<div id="detail" aria-live="polite"></div>
+</article>
+<div class="grid" aria-live="polite" id="metrics"></div>
+<details><summary>How the experiment works</summary><p>A seasonal baseline predicts each hour from a daily curve. The fixed band uses 48 pre-event absolute errors. The rolling band replaces the oldest error after each observation. Both use the same finite-sample quantile. The shock starts at hour 25 and lasts through hour 48. Coverage counts observations inside each band over all 72 hours. Wider bands can increase coverage while making a forecast less useful. Serial dependence and sudden shifts can break standard conformal coverage guarantees.</p></details>
+</main>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const chart = el('chart');
+const ctx = chart.getContext('2d');
+let observations = [], timer;
+function radius(errors, coverage) {
+  const rank = Math.ceil((errors.length + 1) * coverage);
+  return [...errors].sort((a,b) => a-b)[rank - 1];
+}
+function simulate(shock, coverage) {
+  let seed = 517;
+  function noise() {
+    seed = (Math.imul(seed,1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+  const residual = () => (noise()+noise()+noise()-1.5)*13;
+  const history = Array.from({length:48}, () => Math.abs(residual()));
+  const fixed = radius(history, coverage);
+  return Array.from({length:72}, (_,i) => {
+    const hour = i+1;
+    const forecast = 102 - 18*Math.cos(i*Math.PI/12) + 6*Math.sin(i*Math.PI/6);
+    const rolling = radius(history, coverage);
+    const actual = forecast*(1+(hour>=25 && hour<=48 ? shock/100 : 0)) + residual();
+    const error = Math.abs(actual-forecast);
+    history.shift();
+    history.push(error);
+    return {hour,forecast,actual,fixed,rolling};
+  });
+}
+function draw() {
+  const count = Number(el('hour').value);
+  const rows = observations.slice(0,count);
+  const W = chart.clientWidth, H = chart.clientHeight, ratio = devicePixelRatio || 1;
+  chart.width = W*ratio;
+  chart.height = H*ratio;
+  ctx.scale(ratio,ratio);
+  const x = i => 35+i*(W-45)/71;
+  const y = v => H-26-v*(H-44)/210;
+  ctx.font='11px monospace';
+  ctx.fillStyle='#ffffff0d';
+  ctx.fillRect(x(23.5),0,x(47.5)-x(23.5),H-25);
+  ctx.fillStyle='#d0e0dc';
+  ctx.textAlign='center';
+  ctx.fillText('EVENT',x(35.5),12);
+  for (const tick of [40,80,120,160,200]) {
+    ctx.fillText(tick,14,y(tick)+4);
+    ctx.fillStyle='#ffffff22';
+    ctx.fillRect(35,y(tick),W-45,1);
+    ctx.fillStyle='#d0e0dc';
+  }
+  for (const i of [0,12,24,36,48,60,71]) ctx.fillText(i+1,x(i),H-5);
+  ctx.beginPath();
+  rows.forEach((r,i)=>ctx.lineTo(x(i),y(r.forecast+r.rolling)));
+  for(let i=count-1;i>=0;i--) ctx.lineTo(x(i),y(rows[i].forecast-rows[i].rolling));
+  ctx.fillStyle='#35c8a657';
+  ctx.fill();
+  function line(value,color,width,dash) {
+    ctx.beginPath();
+    ctx.setLineDash(dash);
+    rows.forEach((r,i)=>ctx.lineTo(x(i),y(value(r))));
+    ctx.lineWidth=width;
+    ctx.strokeStyle=color;
+    ctx.stroke();
+  }
+  for(const sign of [-1,1]) line(r=>r.forecast+sign*r.fixed,'#ffc080',1.6,[5,4]);
+  line(r=>r.actual,'white',2.5,[]);
+  rows.forEach((r,i)=>{
+    const miss = Math.abs(r.actual-r.forecast)>r.rolling;
+    if(miss || i===count-1) {
+      ctx.fillStyle=miss?'#ff9489':'#ccf594';
+      ctx.beginPath();
+      ctx.arc(x(i),y(r.actual),4,0,2*Math.PI);
+      ctx.fill();
+    }
+  });
+  const r=rows[count-1];
+  const band=key => (r.forecast-r[key]).toFixed(1)+'–'+(r.forecast+r[key]).toFixed(1);
+  el('detail').textContent='Hour '+count+' / 72   ·   Actual '+r.actual.toFixed(1)+' MW   ·   Fixed '+band('fixed')+'   ·   Rolling '+band('rolling');
+}
+function update() {
+  const shock=Number(el('shift').value), target=Number(el('target').value);
+  el('amount').value=shock+'%';
+  el('goal').value=target+'%';
+  observations=simulate(shock,target/100);
+  const hits=key=>observations.filter(r=>Math.abs(r.actual-r.forecast)<=r[key]).length;
+  const width=key=>observations.reduce((v,r)=>v+2*r[key],0)/72;
+  const metrics=el('metrics');
+  metrics.replaceChildren();
+  for (const key of ['fixed','rolling']) {
+    const box=document.createElement('div');
+    box.innerHTML='<small>'+key.toUpperCase()+' COVERAGE</small><b>'+(hits(key)/72*100).toFixed(1)+'%</b>'+hits(key)+' of 72 hours inside';
+    metrics.append(box);
+  }
+  const box=document.createElement('div');
+  box.innerHTML='<small>MEAN BAND WIDTH</small><b>'+width('rolling').toFixed(1)+' MW</b>Rolling vs '+width('fixed').toFixed(1)+' MW fixed';
+  metrics.append(box);
+  draw();
+}
+function stop() {
+  clearInterval(timer);
+  timer=null;
+  el('play').textContent='▶ Replay 72 hours';
+}
+el('play').onclick=()=>{
+  if(timer) return stop();
+  if(el('hour').value==='72') el('hour').value=1;
+  draw();
+  el('play').textContent='Ⅱ Pause';
+  timer=setInterval(()=>{
+    el('hour').stepUp();
+    draw();
+    if(el('hour').value==='72') stop();
+  },110);
+};
+el('hour').oninput=()=>{stop();draw()};
+el('scenario').onchange=()=>{el('shift').value=el('scenario').value;update()};
+el('shift').oninput=()=>{el('scenario').value='custom';update()};
+el('target').oninput=update;
+el('export').onclick=()=>{
+  const csv=['hour,forecast_MW,actual_MW,fixed_halfwidth_MW,rolling_halfwidth_MW',
+    ...observations.map(r=>Object.values(r).join(','))].join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download='gridloom.csv';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+window.addEventListener('resize',draw);
+update();
+</script></html>

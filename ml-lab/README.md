@@ -3,6 +3,13 @@
 ![ML Lab Four Failure-Mode Experiments](ml_lab_overview.png)
 
 
+## Interactive browser projects
+
+- [ReviewBudget](reviewbudget/) · [Open demo](https://reviewbudget-rohan.gauzyshell1.chatgpt.site) · Compare three review queues on identical synthetic cases.
+- [Gridloom](gridloom/) · [Watch the replay](gridloom/media/demo.webm) · Test a rolling forecast interval under simulated demand shocks.
+
+## Python experiments
+
 Five independent Python experiments. Each compares a baseline against a change in assumptions.
 
 ## [InkShift](inkshift.py) · One pixel changes everything
