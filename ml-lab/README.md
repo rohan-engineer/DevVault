@@ -5,6 +5,7 @@
 
 ## Interactive browser projects
 
+- [SplitScope](splitscope/) · [Open demo](https://splitscope-rohan.gauzyshell1.chatgpt.site) · Inspect individual errors and compare two evaluation protocols over 100 seeds.
 - [ReviewBudget](reviewbudget/) · [Open demo](https://reviewbudget-rohan.gauzyshell1.chatgpt.site) · Compare three review queues on identical synthetic cases.
 - [Gridloom](gridloom/) · [Watch the replay](gridloom/media/demo.webm) · Test a rolling forecast interval under simulated demand shocks.
 

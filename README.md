@@ -11,6 +11,7 @@
 ### Highlights at a Glance
 - **REST API & MongoDB Design:** Full CRUD for Projects, Members, and Tasks with aggregation pipelines, indexing, Postman collection, and **21/21 passing `pytest` tests**.
 - **Issue Router & ML Lab (`ml-lab/`):** Five deterministic reliability experiments measuring 1-pixel vision shift recovery (`40.89% → 91.33%`), typo-tolerant search gating (`12 → 2` false hits), scheduling starvation aging (`1,637 → 187`), seasonal spike baselines (`5/20 → 18/20`), and discounted Thompson sampling (`-30%` regret).
+- **[SplitScope](ml-lab/splitscope/)** · [Try the demo](https://splitscope-rohan.gauzyshell1.chatgpt.site) — Compare test accuracy on familiar versus unseen synthetic motors.
 - **[Gridloom](ml-lab/gridloom/)** — Replay a synthetic demand shock, then compare forecast coverage and interval width across three history windows.
 - **[ReviewBudget](ml-lab/reviewbudget/)** · [Try the demo](https://reviewbudget-rohan.gauzyshell1.chatgpt.site) — Compare three ways to allocate 160 review slots across 900 synthetic cases. Inspect precision, recall and selection rates by group.
 
